@@ -1,0 +1,83 @@
+# library.py
+import json
+from pathlib import Path
+from typing import List, Dict
+
+DB = Path("library.json")
+
+def load() -> List[Dict]:
+    if DB.exists():
+        return json.loads(DB.read_text(encoding="utf-8"))
+    return []
+
+def save(items: List[Dict]):
+    DB.write_text(json.dumps(items, indent=2), encoding="utf-8")
+
+def list_books():
+    items = load()
+    if not items:
+        print("No books.")
+        return
+    for i, b in enumerate(items, 1):
+        status = "Available" if b.get("available", True) else "Borrowed"
+        print(f"{i}. {b['title']} by {b['author']} [{status}]")
+
+def add_book():
+    items = load()
+    title = input("Title: ").strip()
+    author = input("Author: ").strip()
+    if title and author:
+        items.append({"title": title, "author": author, "available": True})
+        save(items)
+        print("Added.")
+    else:
+        print("Title and author required.")
+
+def borrow_book():
+    items = load()
+    list_books()
+    try:
+        idx = int(input("Number to borrow: "))
+        if items[idx - 1]["available"]:
+            items[idx - 1]["available"] = False
+            save(items)
+            print("Borrowed.")
+        else:
+            print("Already borrowed.")
+    except Exception:
+        print("Invalid number.")
+
+def return_book():
+    items = load()
+    list_books()
+    try:
+        idx = int(input("Number to return: "))
+        if not items[idx - 1]["available"]:
+            items[idx - 1]["available"] = True
+            save(items)
+            print("Returned.")
+        else:
+            print("Already available.")
+    except Exception:
+        print("Invalid number.")
+
+menu = {
+    "1": ("List", list_books),
+    "2": ("Add", add_book),
+    "3": ("Borrow", borrow_book),
+    "4": ("Return", return_book),
+    "5": ("Quit", None),
+}
+
+while True:
+    print("\nLibrary")
+    for k, (name, _) in menu.items():
+        print(f"{k}. {name}")
+    c = input("Choose: ").strip()
+    if c == "5":
+        break
+    action = menu.get(c)
+    if action:
+        action[1]()
+    else:
+        print("Invalid choice.")
